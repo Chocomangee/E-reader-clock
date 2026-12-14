@@ -1,0 +1,8 @@
+{
+  "name": "다마고치 E-Ink 날씨 시계",
+  "short_name": "다마고치 시계",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF"
+}

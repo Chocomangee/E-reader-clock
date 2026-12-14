@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
 <title>다마고치 E-Ink 날씨 시계</title>
 <style>
   * { box-sizing: border-box; }
@@ -18,11 +20,11 @@
   .screen {
     max-width: 920px;
     margin: 0 auto;
-    padding: 12px;
+    padding: 8px 10px;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
   }
 
   /* 상단 바: 시계 + 현재 날씨 */
@@ -35,13 +37,13 @@
     background: #FFFFFF;
   }
   .clock-box {
-    flex: 1 1 250px;
-    padding: 14px 16px;
+    flex: 1 1 240px;
+    padding: 10px 14px;
     border-bottom: 2px solid #111111;
   }
   .weather-now {
     flex: 1 1 240px;
-    padding: 14px 16px;
+    padding: 10px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -64,7 +66,7 @@
   }
   .time-main {
     font-family: "JetBrains Mono", "Pretendard", monospace;
-    font-size: 46px;
+    font-size: 40px;
     font-weight: 800;
     line-height: 1;
     letter-spacing: -2px;
@@ -121,15 +123,15 @@
   }
 
   .stage-box {
-    flex: 1 1 260px;
+    flex: 1 1 250px;
     border: 2.5px solid #111111;
     border-radius: 14px;
-    padding: 12px 14px;
+    padding: 9px 12px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background: #FFFFFF;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .forecast-col {
     flex: 1.35 1 310px;
@@ -171,12 +173,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 4px 4px;
+    padding: 8px 4px 4px;
     border-bottom: 2px dashed #111111;
   }
   .holiday-art {
     width: 100%;
-    max-width: 290px;
+    max-width: 225px;
     height: auto;
     display: block;
   }
@@ -205,11 +207,11 @@
   .panel {
     border: 2.5px solid #111111;
     border-radius: 14px;
-    padding: 10px 12px;
+    padding: 8px 10px;
     background: #FFFFFF;
   }
   .panel + .panel {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .panel-title {
     font-size: 12.5px;
@@ -297,7 +299,10 @@
 
         <div class="stage-foot">
           <span id="updatedAt">업데이트 대기</span>
-          <button class="refresh-btn" type="button" onclick="loadWeather()">새로고침</button>
+          <div>
+            <button class="refresh-btn" type="button" onclick="toggleFull()">전체화면</button>
+            <button class="refresh-btn" type="button" onclick="loadWeather()">새로고침</button>
+          </div>
         </div>
       </div>
 
@@ -477,6 +482,18 @@ function loadWeather() {
     }
   };
   xhr.send();
+}
+
+function toggleFull() {
+  var el = document.documentElement;
+  var isFull = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!isFull) {
+    if (el.requestFullscreen) el.requestFullscreen();
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
 }
 
 updateClock();
