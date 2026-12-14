@@ -291,7 +291,7 @@
           </div>
         </div>
         <div class="now-minmax" id="nowMinMax">
-          최고 --°<br>최저 --°<br>습도 --%
+          최고 --° / 최저 --°<br>습도 --%<br><span id="dustLine">미세 --<br>초미세 --</span>
         </div>
       </div>
     </div>
@@ -386,7 +386,26 @@ function iconSvg(type, size) {
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17h11a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 8.2 9a3.8 3.8 0 0 0-1.7 8z"/></svg>';
 }
 
+function pm10Grade(v) {
+  if (v <= 30) return "좋음";
+  if (v <= 80) return "보통";
+  if (v <= 150) return "나쁨";
+  return "매우나쁨";
+}
+
+function pm25Grade(v) {
+  if (v <= 15) return "좋음";
+  if (v <= 35) return "보통";
+  if (v <= 75) return "나쁨";
+  return "매우나쁨";
+}
+
+var currentDust = { pm10: null, pm25: null };
+
 function makeTip(nowCode, temp, rainSoon) {
+  if (currentDust.pm10 !== null && (currentDust.pm10 > 80 || currentDust.pm25 > 35)) {
+    return "미세먼지가 나빠요! 나갈 때 마스크 챙기세요 😷";
+  }
   if (rainSoon || (nowCode >= 51 && nowCode <= 67) || (nowCode >= 80 && nowCode <= 82)) {
     return "비 소식이 있어요! 나갈 때 우산 챙겨 가요 ☂";
   }
@@ -414,8 +433,14 @@ function renderWeather(data) {
   var max0 = Math.round(data.daily.temperature_2m_max[0]);
   var min0 = Math.round(data.daily.temperature_2m_min[0]);
   var hum = cur.relative_humidity_2m;
+  var dustText = "미세 --<br>초미세 --";
+  if (currentDust.pm10 !== null && currentDust.pm25 !== null) {
+    var p10 = Math.round(currentDust.pm10);
+    var p25 = Math.round(currentDust.pm25);
+    dustText = "미세 " + pm10Grade(p10) + "(" + p10 + ")<br>초미세 " + pm25Grade(p25) + "(" + p25 + ")";
+  }
   document.getElementById("nowMinMax").innerHTML =
-    "최고 " + max0 + "°<br>최저 " + min0 + "°<br>습도 " + hum + "%";
+    "최고 " + max0 + "° / 최저 " + min0 + "°<br>습도 " + hum + "%<br><span id=\"dustLine\">" + dustText + "</span>";
 
   // 시간별 5칸 (3시간 간격)
   var nowHour = new Date().getHours();
@@ -473,7 +498,38 @@ function renderWeather(data) {
     "기준 " + pad2(tNow.getHours()) + ":" + pad2(tNow.getMinutes());
 }
 
+var lastWeatherData = null;
+
+function loadAirQuality() {
+  var url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=35.212&longitude=129.083&current=pm10,pm2_5&timezone=Asia%2FSeoul";
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === 4 && xhr.status >= 200 && xhr.status < 300) {
+      try {
+        var aq = JSON.parse(xhr.responseText);
+        if (aq && aq.current) {
+          currentDust.pm10 = aq.current.pm10;
+          currentDust.pm25 = aq.current.pm2_5;
+          if (lastWeatherData) {
+            renderWeather(lastWeatherData);
+          } else {
+            var el = document.getElementById("dustLine");
+            if (el) {
+              var p10 = Math.round(currentDust.pm10);
+              var p25 = Math.round(currentDust.pm25);
+              el.innerHTML = "미세 " + pm10Grade(p10) + "(" + p10 + ")<br>초미세 " + pm25Grade(p25) + "(" + p25 + ")";
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  };
+  xhr.send();
+}
+
 function loadWeather() {
+  loadAirQuality();
   var url = "https://api.open-meteo.com/v1/forecast?latitude=35.212&longitude=129.083&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=5";
   var xhr = new XMLHttpRequest();
   xhr.open("GET", url, true);
@@ -482,6 +538,7 @@ function loadWeather() {
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           var data = JSON.parse(xhr.responseText);
+          lastWeatherData = data;
           renderWeather(data);
         } catch (e) {
           document.getElementById("nowDesc").textContent = "날씨 파싱 오류";
