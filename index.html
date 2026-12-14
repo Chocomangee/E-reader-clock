@@ -18,32 +18,37 @@
   }
 
   .screen {
+    width: 100%;
     max-width: 920px;
     margin: 0 auto;
-    padding: 8px 10px;
+    padding: 16px 14px 16px 20px;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    overflow-x: hidden;
   }
 
   /* 상단 바: 시계 + 현재 날씨 */
   .top-row {
     display: flex;
     flex-wrap: wrap;
+    width: 100%;
     border: 2.5px solid #111111;
     border-radius: 14px;
     overflow: hidden;
     background: #FFFFFF;
   }
   .clock-box {
-    flex: 1 1 240px;
-    padding: 10px 14px;
+    flex: 1 1 190px;
+    min-width: 0;
+    padding: 14px 16px;
     border-bottom: 2px solid #111111;
   }
   .weather-now {
-    flex: 1 1 240px;
-    padding: 10px 14px;
+    flex: 1 1 190px;
+    min-width: 0;
+    padding: 14px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -123,18 +128,20 @@
   }
 
   .stage-box {
-    flex: 1 1 250px;
+    flex: 1 1 190px;
+    min-width: 0;
     border: 2.5px solid #111111;
     border-radius: 14px;
-    padding: 9px 12px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     background: #FFFFFF;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
   .forecast-col {
-    flex: 1.35 1 310px;
+    flex: 1.35 1 220px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
   }
@@ -178,7 +185,7 @@
   }
   .holiday-art {
     width: 100%;
-    max-width: 225px;
+    max-width: 245px;
     height: auto;
     display: block;
   }
