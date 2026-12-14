@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>다마고치 E-Ink 날씨 시계</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: none;
+  }
+
+  .screen {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 상단 바: 시계 + 현재 날씨 */
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    border: 2.5px solid #111111;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #FFFFFF;
+  }
+  .clock-box {
+    flex: 1 1 250px;
+    padding: 14px 16px;
+    border-bottom: 2px solid #111111;
+  }
+  .weather-now {
+    flex: 1 1 240px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  @media (min-width: 560px) {
+    .clock-box {
+      border-bottom: 0;
+      border-right: 2px solid #111111;
+    }
+  }
+
+  .ampm-row {
+    display: flex;
+    align-items: baseline;
+  }
+  .ampm {
+    font-size: 16px;
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  .time-main {
+    font-family: "JetBrains Mono", "Pretendard", monospace;
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .date-line {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #222222;
+  }
+  .loc-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1.5px solid #111111;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .now-left {
+    display: flex;
+    align-items: center;
+  }
+  .now-icon {
+    width: 54px;
+    height: 54px;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .now-temp {
+    font-family: "JetBrains Mono", "Pretendard", monospace;
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .now-desc {
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .now-minmax {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  /* 중단: 캐릭터 무대 + 시간별/주간 예보 */
+  .mid-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .stage-box {
+    flex: 1 1 260px;
+    border: 2.5px solid #111111;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #FFFFFF;
+    margin-bottom: 10px;
+  }
+  .forecast-col {
+    flex: 1.35 1 310px;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 620px) {
+    .stage-box {
+      margin-bottom: 0;
+      margin-right: 10px;
+    }
+  }
+
+  .bubble {
+    position: relative;
+    border: 2px solid #111111;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+    background: #F4F4F4;
+    word-break: keep-all;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -9px;
+    left: 28px;
+    width: 14px;
+    height: 14px;
+    background: #F4F4F4;
+    border-right: 2px solid #111111;
+    border-bottom: 2px solid #111111;
+    transform: rotate(45deg);
+  }
+
+  .characters {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 4px 4px;
+    border-bottom: 2px dashed #111111;
+  }
+  .holiday-art {
+    width: 100%;
+    max-width: 290px;
+    height: auto;
+    display: block;
+  }
+
+  .stage-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #333333;
+  }
+  .refresh-btn {
+    border: 1.5px solid #111111;
+    background: #FFFFFF;
+    color: #111111;
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* 예보 카드 */
+  .panel {
+    border: 2.5px solid #111111;
+    border-radius: 14px;
+    padding: 10px 12px;
+    background: #FFFFFF;
+  }
+  .panel + .panel {
+    margin-top: 10px;
+  }
+  .panel-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    margin: 0 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid #111111;
+    display: flex;
+    justify-content: space-between;
+  }
+  .mini-grid {
+    display: flex;
+    justify-content: space-between;
+    text-align: center;
+  }
+  .mini-cell {
+    flex: 1;
+    padding: 4px 2px;
+    border-right: 1px dashed #CCCCCC;
+  }
+  .mini-cell:last-child {
+    border-right: 0;
+  }
+  .cell-top {
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .cell-icon {
+    margin: 5px auto;
+    width: 28px;
+    height: 28px;
+  }
+  .cell-temp {
+    font-family: "JetBrains Mono", "Pretendard", monospace;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .cell-sub {
+    font-size: 11px;
+    color: #444444;
+    margin-top: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div>
+    <!-- 상단: 시계 + 현재 날씨 -->
+    <div class="top-row">
+      <div class="clock-box">
+        <div class="ampm-row">
+          <span class="ampm" id="ampm">오후</span>
+          <span class="time-main" id="clockText">00:00</span>
+        </div>
+        <div class="date-line">
+          <span id="dateText">12월 14일 월요일</span>
+          <span class="loc-tag">명륜동</span>
+        </div>
+      </div>
+
+      <div class="weather-now">
+        <div class="now-left">
+          <div class="now-icon" id="nowIcon"></div>
+          <div>
+            <div class="now-temp" id="nowTemp">--°</div>
+            <div class="now-desc" id="nowDesc">날씨 불러오는 중</div>
+          </div>
+        </div>
+        <div class="now-minmax" id="nowMinMax">
+          최고 --°<br>최저 --°<br>습도 --%
+        </div>
+      </div>
+    </div>
+
+    <!-- 중단: 다마고치 친구들 + 예보 -->
+    <div class="mid-row">
+      <div class="stage-box">
+        <div class="bubble" id="weatherTip">
+          날씨를 확인하고 있어요!
+        </div>
+
+        <div class="characters">
+          <img src="tama-holiday.png" alt="홀리데이 다마고치" class="holiday-art">
+        </div>
+
+        <div class="stage-foot">
+          <span id="updatedAt">업데이트 대기</span>
+          <button class="refresh-btn" type="button" onclick="loadWeather()">새로고침</button>
+        </div>
+      </div>
+
+      <div class="forecast-col">
+        <div class="panel">
+          <div class="panel-title">
+            <span>시간별 날씨</span>
+            <span>3시간 간격</span>
+          </div>
+          <div class="mini-grid" id="hourlyGrid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>주간 날씨</span>
+            <span>최저 / 최고</span>
+          </div>
+          <div class="mini-grid" id="dailyGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+function pad2(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
+function updateClock() {
+  var now = new Date();
+  var h = now.getHours();
+  var m = now.getMinutes();
+  var ampm = h < 12 ? "오전" : "오후";
+  var h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+
+  document.getElementById("ampm").textContent = ampm;
+  document.getElementById("clockText").textContent = pad2(h12) + ":" + pad2(m);
+  document.getElementById("dateText").textContent =
+    (now.getMonth() + 1) + "월 " + now.getDate() + "일 " + DAYS[now.getDay()] + "요일";
+}
+
+function wmoInfo(code) {
+  if (code === 0) return { label: "맑음", type: "sun" };
+  if (code === 1 || code === 2) return { label: "구름 조금", type: "partly" };
+  if (code === 3) return { label: "흐림", type: "cloud" };
+  if (code === 45 || code === 48) return { label: "안개", type: "cloud" };
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "비", type: "rain" };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "눈", type: "snow" };
+  if (code >= 95) return { label: "천둥·비", type: "rain" };
+  return { label: "흐림", type: "cloud" };
+}
+
+function iconSvg(type, size) {
+  var s = size || 28;
+  if (type === "sun") {
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="7" y2="7"/><line x1="17" y1="17" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="17" y2="7"/><line x1="7" y1="17" x2="4.9" y2="19.1"/></svg>';
+  }
+  if (type === "partly") {
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.5"/><line x1="9" y1="2.5" x2="9" y2="4"/><line x1="2.5" y1="9" x2="4" y2="9"/><line x1="4.4" y1="4.4" x2="5.6" y2="5.6"/><path d="M8 19h9a3.5 3.5 0 0 0 .4-6.98A4.5 4.5 0 0 0 8.5 11.5a3.5 3.5 0 0 0-.5 7.5z" fill="#FFF"/></svg>';
+  }
+  if (type === "rain") {
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 15h11a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 8.2 7a3.8 3.8 0 0 0-1.7 8z"/><line x1="8" y1="18" x2="7" y2="21"/><line x1="12.5" y1="18" x2="11.5" y2="21"/><line x1="17" y1="18" x2="16" y2="21"/></svg>';
+  }
+  if (type === "snow") {
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 15h11a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 8.2 7a3.8 3.8 0 0 0-1.7 8z"/><circle cx="8.5" cy="19" r="1" fill="#111"/><circle cx="12.5" cy="20.5" r="1" fill="#111"/><circle cx="16" cy="19" r="1" fill="#111"/></svg>';
+  }
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17h11a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 8.2 9a3.8 3.8 0 0 0-1.7 8z"/></svg>';
+}
+
+function makeTip(nowCode, temp, rainSoon) {
+  if (rainSoon || (nowCode >= 51 && nowCode <= 67) || (nowCode >= 80 && nowCode <= 82)) {
+    return "비 소식이 있어요! 나갈 때 우산 챙겨 가요 ☂";
+  }
+  if (temp <= 4) {
+    return "공기가 꽤 쌀쌀해요. 겉옷 따뜻하게 챙겨 입어요!";
+  }
+  if (temp >= 25) {
+    return "기온이 높아요. 시원하게 입고 물 자주 마셔요!";
+  }
+  if (nowCode === 0) {
+    return "하늘이 맑고 산책하기 딱 좋은 날이에요!";
+  }
+  return "무난한 날씨예요. 오늘도 기분 좋은 하루 보내요!";
+}
+
+function renderWeather(data) {
+  var cur = data.current;
+  var info = wmoInfo(cur.weather_code);
+  var nowTemp = Math.round(cur.temperature_2m);
+
+  document.getElementById("nowIcon").innerHTML = iconSvg(info.type, 52);
+  document.getElementById("nowTemp").textContent = nowTemp + "°";
+  document.getElementById("nowDesc").textContent = info.label;
+
+  var max0 = Math.round(data.daily.temperature_2m_max[0]);
+  var min0 = Math.round(data.daily.temperature_2m_min[0]);
+  var hum = cur.relative_humidity_2m;
+  document.getElementById("nowMinMax").innerHTML =
+    "최고 " + max0 + "°<br>최저 " + min0 + "°<br>습도 " + hum + "%";
+
+  // 시간별 5칸 (3시간 간격)
+  var nowHour = new Date().getHours();
+  var times = data.hourly.time;
+  var hTemps = data.hourly.temperature_2m;
+  var hCodes = data.hourly.weather_code;
+  var startIdx = 0;
+  for (var i = 0; i < times.length; i++) {
+    var hr = parseInt(times[i].slice(11, 13), 10);
+    if (hr >= nowHour) {
+      startIdx = i;
+      break;
+    }
+  }
+
+  var rainSoon = false;
+  var hHtml = "";
+  for (var k = 0; k < 5; k++) {
+    var idx = startIdx + k * 3;
+    if (idx >= times.length) break;
+    var labelHr = parseInt(times[idx].slice(11, 13), 10) + "시";
+    var w = wmoInfo(hCodes[idx]);
+    if (w.type === "rain") rainSoon = true;
+    hHtml += '<div class="mini-cell">' +
+      '<div class="cell-top">' + labelHr + '</div>' +
+      '<div class="cell-icon">' + iconSvg(w.type, 26) + '</div>' +
+      '<div class="cell-temp">' + Math.round(hTemps[idx]) + '°</div>' +
+      '</div>';
+  }
+  document.getElementById("hourlyGrid").innerHTML = hHtml;
+
+  // 주간 5일
+  var dTimes = data.daily.time;
+  var dCodes = data.daily.weather_code;
+  var dMax = data.daily.temperature_2m_max;
+  var dMin = data.daily.temperature_2m_min;
+  var dHtml = "";
+  for (var d = 0; d < 5 && d < dTimes.length; d++) {
+    var dt = new Date(dTimes[d] + "T00:00:00");
+    var dayName = d === 0 ? "오늘" : DAYS[dt.getDay()];
+    var dw = wmoInfo(dCodes[d]);
+    dHtml += '<div class="mini-cell">' +
+      '<div class="cell-top">' + dayName + '</div>' +
+      '<div class="cell-icon">' + iconSvg(dw.type, 26) + '</div>' +
+      '<div class="cell-temp">' + Math.round(dMax[d]) + '°</div>' +
+      '<div class="cell-sub">' + Math.round(dMin[d]) + '°</div>' +
+      '</div>';
+  }
+  document.getElementById("dailyGrid").innerHTML = dHtml;
+
+  document.getElementById("weatherTip").textContent = makeTip(cur.weather_code, nowTemp, rainSoon);
+
+  var tNow = new Date();
+  document.getElementById("updatedAt").textContent =
+    "기준 " + pad2(tNow.getHours()) + ":" + pad2(tNow.getMinutes());
+}
+
+function loadWeather() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=35.212&longitude=129.083&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=5";
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === 4) {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          renderWeather(data);
+        } catch (e) {
+          document.getElementById("nowDesc").textContent = "날씨 파싱 오류";
+        }
+      } else {
+        document.getElementById("nowDesc").textContent = "인터넷 확인 필요";
+      }
+    }
+  };
+  xhr.send();
+}
+
+updateClock();
+setInterval(updateClock, 15000);
+loadWeather();
+setInterval(loadWeather, 1800000);
+</script>
+</body>
+</html>
